@@ -32,5 +32,8 @@ which = "8.0.0"
 inherits = "release"
 lto = "thin"
 
+[dev-dependencies]
+tempfile = "3.27.0"
+
 [package.metadata.release]
 pre-release-hook = ["git-cliff", "-o", "CHANGELOG.md", "--tag", "{{version}}"]
