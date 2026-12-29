@@ -2,6 +2,34 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.6] - 2026-12-29
+
+### Bug Fixes
+
+- Harden tmux config parsing and quote expanded roots
+
+### Features
+
+- Added `e` shortcut for `edit`
+- Added `rm` shortcut for `delete`
+
+### Miscellaneous Tasks
+
+- Remove redundant homepage field
+- Updated dependencies
+- Updated cargo-dist
+- Fixed clippy warning
+- Add workflow for formatting, clippy, tests and MSRV
+- Group CI commits under Miscellaneous Tasks in changelog
+
+### Refactor
+
+- Replaced deprecated serde_yaml with serde-saphyr
+
+### Testing
+
+- Add stub-tmux integration tests for CLI commands
+
 ## [0.8.5] - 2026-02-10
 
 ### Documentation
@@ -15,6 +43,7 @@ All notable changes to this project will be documented in this file.
 ### Miscellaneous Tasks
 
 - Updated `dist` version
+- Release rusmux version 0.8.5
 
 ## [0.8.4] - 2025-11-04
 
