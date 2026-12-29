@@ -27,7 +27,7 @@ pub enum Commands {
         project: String,
     },
     /// Edit an existing project
-    #[command(arg_required_else_help = true)]
+    #[command(visible_alias = "e", arg_required_else_help = true)]
     Edit {
         /// Project name or filesystem path
         project: String,

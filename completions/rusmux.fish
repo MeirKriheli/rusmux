@@ -15,6 +15,7 @@ complete -c rusmux -n __fish_use_subcommand -a stop -d "Stop the project's sessi
 complete -c rusmux -n __fish_use_subcommand -a kill -d "Alias for stop"
 complete -c rusmux -n __fish_use_subcommand -a debug -d "Output shell commands for a project"
 complete -c rusmux -n __fish_use_subcommand -a edit -d "Edit an existing project"
+complete -c rusmux -n __fish_use_subcommand -a e -d "Alias for edit"
 complete -c rusmux -n __fish_use_subcommand -a delete -d "Delete an existing project"
 complete -c rusmux -n __fish_use_subcommand -a new -d "Create a new project"
 complete -c rusmux -n __fish_use_subcommand -a list -d "List all projects in the config directory"
@@ -33,8 +34,8 @@ complete -c rusmux -n "__fish_seen_subcommand_from stop kill s" -r -a "(__rusmux
 # debug - requires project argument from rusmux list
 complete -c rusmux -n "__fish_seen_subcommand_from debug" -r -a "(__rusmux_projects)"
 
-# edit - requires project argument from rusmux list
-complete -c rusmux -n "__fish_seen_subcommand_from edit" -r -a "(__rusmux_projects)"
+# edit/e - requires project argument from rusmux list
+complete -c rusmux -n "__fish_seen_subcommand_from edit e" -r -a "(__rusmux_projects)"
 
 # delete - requires project argument from rusmux list
 complete -c rusmux -n "__fish_seen_subcommand_from delete" -r -a "(__rusmux_projects)"

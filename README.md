@@ -110,6 +110,7 @@ windows:
 
   ```sh
   rusmux edit [project]
+  rusmux e [project]
   ```
 
 - Stop project's session
