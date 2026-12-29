@@ -3,7 +3,7 @@
 use super::error::ProjectParseError;
 use serde::de::{self, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
-use serde_yaml::{self, Value};
+use serde_json::Value;
 use std::collections::HashMap;
 use std::convert::TryFrom;
 use std::fmt;
@@ -71,7 +71,7 @@ impl TryFrom<String> for Window {
     type Error = ProjectParseError;
 
     fn try_from(yaml: String) -> Result<Self, Self::Error> {
-        serde_yaml::from_str(&yaml).map_err(|e| ProjectParseError(format!("{e}")))
+        super::parse_yaml(&yaml).map_err(|e| ProjectParseError(format!("{e}")))
     }
 }
 
@@ -99,7 +99,12 @@ impl<'de> Visitor<'de> for WindowVisitor {
     where
         A: MapAccess<'de>,
     {
-        let (key, val) = map.next_entry::<String, Value>().unwrap().unwrap();
+        let (key, val) = map
+            .next_entry::<String, Value>()?
+            .ok_or_else(|| de::Error::custom("invalid window struct"))?;
+        if map.next_key::<de::IgnoredAny>()?.is_some() {
+            return Err(de::Error::custom("invalid window struct"));
+        }
         let mut w = Window {
             name: key,
             layout: "tiled".into(),
@@ -111,40 +116,51 @@ impl<'de> Visitor<'de> for WindowVisitor {
         match val {
             Value::Null => w.panes.push(None),
             Value::String(value) => w.panes.push(Some(vec![value])),
-            Value::Mapping(map) => {
-                w.layout = map
-                    .get(Value::String("layout".into()))
-                    .map(|v| v.as_str().unwrap().into())
-                    .unwrap_or_else(|| "tiled".into());
+            Value::Object(map) => {
+                if let Some(layout) = map.get("layout") {
+                    w.layout = layout
+                        .as_str()
+                        .ok_or_else(|| de::Error::custom("window layout must be a string"))?
+                        .into();
+                }
 
-                w.root = map
-                    .get(Value::String("root".into()))
-                    .map(|v| v.as_str().unwrap().into());
+                if let Some(root) = map.get("root") {
+                    if !root.is_null() {
+                        w.root = Some(
+                            root.as_str()
+                                .ok_or_else(|| de::Error::custom("window root must be a string"))?
+                                .into(),
+                        );
+                    }
+                }
 
-                w.options = map.get(Value::String("options".into())).map(|v| {
-                    v.as_mapping()
-                        .unwrap()
-                        .iter()
-                        .map(|(option, value)| {
-                            (
-                                option.as_str().unwrap().into(),
-                                value.as_str().unwrap().into(),
-                            )
-                        })
-                        .collect()
-                });
+                if let Some(options) = map.get("options") {
+                    if !options.is_null() {
+                        let options = options
+                            .as_object()
+                            .ok_or_else(|| de::Error::custom("window options must be a mapping"))?;
+                        let mut parsed = HashMap::new();
+                        for (option, value) in options {
+                            let value = value.as_str().ok_or_else(|| {
+                                de::Error::custom("window option values must be strings")
+                            })?;
+                            parsed.insert(option.clone(), value.into());
+                        }
+                        w.options = Some(parsed);
+                    }
+                }
 
-                if let Some(Value::Sequence(panes)) = map.get(Value::String("panes".into())) {
+                if let Some(Value::Array(panes)) = map.get("panes") {
                     for pane in panes {
                         match pane {
                             Value::String(pane_cmd) => w.panes.push(Some(vec![pane_cmd.into()])),
-                            Value::Mapping(multicommand_pane) => {
+                            Value::Object(multicommand_pane) => {
                                 for pane_commands in multicommand_pane.values() {
                                     match pane_commands {
                                         Value::String(pane_cmd) => {
                                             w.panes.push(Some(vec![pane_cmd.into()]))
                                         }
-                                        Value::Sequence(pane_cmds) => w.panes.push(Some(
+                                        Value::Array(pane_cmds) => w.panes.push(Some(
                                             pane_cmds
                                                 .iter()
                                                 .filter_map(|cmd| cmd.as_str())
@@ -306,5 +322,17 @@ window-wiout-root:";
         let window = Window::try_from(yaml.to_string()).unwrap();
 
         assert_eq!(window.root, None);
+    }
+
+    #[test]
+    fn invalid_window_fields_return_errors_instead_of_panicking() {
+        let invalid_layout = "window:\n  layout: 123";
+        assert!(Window::try_from(invalid_layout.to_string()).is_err());
+
+        let invalid_options = "window:\n  options:\n    main-pane-width: 60";
+        assert!(Window::try_from(invalid_options.to_string()).is_err());
+
+        let multiple_keys = "window1: vim\nwindow2: emacs";
+        assert!(Window::try_from(multiple_keys.to_string()).is_err());
     }
 }

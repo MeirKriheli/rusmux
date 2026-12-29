@@ -3,7 +3,6 @@ use super::error::ProjectParseError;
 use super::stringorvec;
 use super::window::Window;
 use serde::{Deserialize, Serialize};
-use serde_yaml::Value;
 use std::convert::TryFrom;
 
 /// The `.yml` file is de-serialized to this struct. For example;
@@ -28,10 +27,7 @@ use std::convert::TryFrom;
 ///   - mail: python -m smtpd -n -c DebuggingServer localhost:1025
 /// ```
 ///
-/// The struct implements [TryFrom] for:
-///
-/// - [String] containing the yaml.
-/// - [Value] for the deserialized yaml from a string.
+/// The struct implements [TryFrom] for [String] containing the yaml.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ProjectConfig {
     /// Required project name
@@ -68,19 +64,11 @@ pub struct ProjectConfig {
     pub windows: Option<Vec<Window>>,
 }
 
-impl TryFrom<Value> for ProjectConfig {
-    type Error = ProjectParseError;
-
-    fn try_from(yaml: Value) -> Result<Self, Self::Error> {
-        serde_yaml::from_value(yaml).map_err(|e| ProjectParseError(format!("{e}")))
-    }
-}
-
 impl TryFrom<String> for ProjectConfig {
     type Error = ProjectParseError;
 
     fn try_from(yaml: String) -> Result<Self, Self::Error> {
-        serde_yaml::from_str(&yaml).map_err(|e| ProjectParseError(format!("{e}")))
+        super::parse_yaml(&yaml).map_err(|e| ProjectParseError(format!("{e}")))
     }
 }
 
@@ -138,5 +126,129 @@ windows:
         let first = windows.first().unwrap();
         assert_eq!(first.name, window_name);
         assert_eq!(first.panes, vec![Some(vec![window_command])]);
+    }
+
+    #[test]
+    fn tmuxinator_style_project_test() {
+        let yaml = "\
+project_name: demo
+project_root: ~/src/demo
+on_project_start: &start
+  - sudo systemctl start postgresql
+  - sudo systemctl start mysqld
+pre_window: *start
+windows:
+  - editor: vim
+  - shells:
+      layout: main-vertical
+      root: ~/src/demo/code
+      options:
+        main-pane-width: 60%
+      panes:
+        -  #
+        - grunt serve
+        - remote-log:
+            - ssh me@example.com
+            - cd /var/logs
+            - tail -f project.log
+  - mail: python -m smtpd -n -c DebuggingServer localhost:1025
+";
+
+        let project = ProjectConfig::try_from(yaml.to_string()).unwrap();
+        assert_eq!(project.project_name, "demo");
+        assert_eq!(project.project_root.as_deref(), Some("~/src/demo"));
+        assert_eq!(
+            project.on_project_start,
+            Some(vec![
+                "sudo systemctl start postgresql".into(),
+                "sudo systemctl start mysqld".into()
+            ])
+        );
+        assert_eq!(project.pre_window, project.on_project_start);
+
+        let windows = project.windows.unwrap();
+        assert_eq!(windows.len(), 3);
+
+        assert_eq!(windows[0].name, "editor");
+        assert_eq!(windows[0].layout, "tiled");
+        assert_eq!(windows[0].panes, vec![Some(vec!["vim".into()])]);
+
+        assert_eq!(windows[1].name, "shells");
+        assert_eq!(windows[1].layout, "main-vertical");
+        assert_eq!(windows[1].root.as_deref(), Some("~/src/demo/code"));
+        assert_eq!(
+            windows[1].options.as_ref().unwrap().get("main-pane-width"),
+            Some(&"60%".into())
+        );
+        assert_eq!(
+            windows[1].panes,
+            vec![
+                None,
+                Some(vec!["grunt serve".into()]),
+                Some(vec![
+                    "ssh me@example.com".into(),
+                    "cd /var/logs".into(),
+                    "tail -f project.log".into()
+                ]),
+            ]
+        );
+
+        assert_eq!(windows[2].name, "mail");
+        assert_eq!(
+            windows[2].panes,
+            vec![Some(vec![
+                "python -m smtpd -n -c DebuggingServer localhost:1025".into()
+            ])]
+        );
+    }
+
+    #[test]
+    fn legacy_scalar_semantics_test() {
+        let yaml = "\
+project_name: demo
+project_root:
+on_project_start: on
+pre_window:
+  - yes
+  - off
+windows:
+  - w:
+      panes:
+        - yes
+        - no
+        - on
+        - off
+        - 123
+        - true
+        - \"null\"
+        - '~'
+";
+
+        let project = ProjectConfig::try_from(yaml.to_string()).unwrap();
+        assert_eq!(project.project_root, None);
+        assert_eq!(project.on_project_start, Some(vec!["on".into()]));
+        assert_eq!(project.pre_window, Some(vec!["yes".into(), "off".into()]));
+        assert_eq!(
+            project.windows.unwrap()[0].panes,
+            vec![
+                Some(vec!["yes".into()]),
+                Some(vec!["no".into()]),
+                Some(vec!["on".into()]),
+                Some(vec!["off".into()]),
+                None,
+                None,
+                Some(vec!["null".into()]),
+                Some(vec!["~".into()]),
+            ]
+        );
+    }
+
+    #[test]
+    fn duplicate_keys_and_multiple_documents_are_rejected() {
+        let duplicate = "project_name: one\nproject_name: two\n";
+        assert!(ProjectConfig::try_from(duplicate.to_string()).is_err());
+
+        let multiple_docs = "project_name: one\n---\nproject_name: two\n";
+        assert!(ProjectConfig::try_from(multiple_docs.to_string()).is_err());
     }
 }

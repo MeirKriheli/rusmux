@@ -16,6 +16,20 @@ pub mod project;
 mod stringorvec;
 pub mod window;
 
-pub use error::ProjectParseError;
 pub use project::ProjectConfig;
 pub use window::Window;
+
+use serde::de::DeserializeOwned;
+use serde_saphyr::{MergeKeyPolicy, Options};
+
+/// Parse YAML using options that preserve rusmux's historical behavior:
+/// YAML 1.2 boolean semantics (so `yes`/`no`/`on`/`off` remain strings),
+/// duplicate keys rejected, and merge keys treated as ordinary mapping keys.
+pub(crate) fn parse_yaml<T: DeserializeOwned>(yaml: &str) -> Result<T, serde_saphyr::Error> {
+    let mut options = Options::default();
+    options.strict_booleans = true;
+    options.merge_keys = MergeKeyPolicy::AsOrdinary;
+    options.reject_tagged_field_names = false;
+
+    serde_saphyr::from_str_with_options(yaml, options)
+}

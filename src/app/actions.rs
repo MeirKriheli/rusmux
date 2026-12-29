@@ -1,7 +1,6 @@
 //! Handles the command requested by the CLI.
 use super::config::{self, get_projects};
 use crate::error::AppError;
-use crate::project_config::ProjectConfig;
 use crate::tmux::{self, TmuxProject};
 use colored::{ColoredString, Colorize};
 use dialoguer::Confirm;
@@ -42,8 +41,7 @@ pub(crate) fn list_projects() -> Result<(), AppError> {
 
 /// Parses the project file and prints the shell commands for session creation.
 pub(crate) fn debug_project(project_name: &str) -> Result<(), AppError> {
-    let entries = config::get_project_yaml(project_name)?;
-    let project = ProjectConfig::try_from(entries)?;
+    let project = config::get_project_config(project_name)?;
     let tmux = TmuxProject::new(&project)?;
     println!("{tmux}");
     Ok(())
@@ -53,8 +51,7 @@ pub(crate) fn debug_project(project_name: &str) -> Result<(), AppError> {
 pub fn run_project(project_name: &str) -> Result<(), AppError> {
     println!("Starting project {project_name}");
 
-    let entries = config::get_project_yaml(project_name)?;
-    let project = ProjectConfig::try_from(entries)?;
+    let project = config::get_project_config(project_name)?;
     let tmux = TmuxProject::new(&project)?;
     Ok(tmux.run()?)
 }
@@ -211,8 +208,7 @@ pub(crate) fn copy_project(existing: &str, new: &str) -> Result<(), AppError> {
 
 /// Kills the project's session.
 pub(crate) fn stop(project_name: &str) -> Result<(), AppError> {
-    let entries = config::get_project_yaml(project_name)?;
-    let project = ProjectConfig::try_from(entries)?;
+    let project = config::get_project_config(project_name)?;
     let tmux = TmuxProject::new(&project)?;
     Ok(tmux.stop()?)
 }

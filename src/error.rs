@@ -1,5 +1,4 @@
 //! Top level error module.
-use crate::project_config::ProjectParseError;
 use crate::tmux::TmuxError;
 
 use std::fmt::{Debug, Display};
@@ -19,10 +18,6 @@ pub enum AppError {
     /// Error during `yaml` parsing.
     #[error("Could not parse yaml from {0}: {1}")]
     YamlParse(PathBuf, String),
-    /// Error mapping the parsed yaml to
-    /// [ProjectConfig](crate::project_config::project::ProjectConfig).
-    #[error("{0}")]
-    ProjectParse(#[from] ProjectParseError),
     /// Error running `tmux` operation.
     #[error(transparent)]
     TmuxOperation(#[from] TmuxError),

@@ -1,7 +1,6 @@
 //! Configuration directory path helpers.
+use crate::project_config::{parse_yaml, ProjectConfig};
 use directories::ProjectDirs;
-use serde::Deserialize;
-use serde_yaml::Value;
 use std::fs::{create_dir_all, File};
 use std::io::prelude::*;
 use std::path::{Path, PathBuf, MAIN_SEPARATOR};
@@ -39,8 +38,8 @@ pub fn get_project_path(project_or_file_name: &str) -> Result<PathBuf, AppError>
     Ok(file_path)
 }
 
-/// Read project file, parse it to [`serde_yaml::Value`].
-pub fn get_project_yaml(project_name: &str) -> Result<Value, AppError> {
+/// Read project file and parse it to [`ProjectConfig`].
+pub fn get_project_config(project_name: &str) -> Result<ProjectConfig, AppError> {
     let project_file_path = get_project_path(project_name)?;
     let mut contents = String::new();
     File::open(&project_file_path)
@@ -48,8 +47,7 @@ pub fn get_project_yaml(project_name: &str) -> Result<Value, AppError> {
         .read_to_string(&mut contents)
         .map_err(|e| AppError::ProjectFileRead(project_file_path.clone(), e))?;
 
-    let de = serde_yaml::Deserializer::from_str(&contents);
-    Value::deserialize(de)
+    parse_yaml(&contents)
         .map_err(|e| AppError::YamlParse(project_file_path.clone(), format!("{e}")))
 }
 

@@ -4,7 +4,7 @@ version = "0.8.5"
 description = "Automate tmux sessions configuration"
 authors = ["Meir Kriheli <mkriheli@gmail.com>"]
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.89"
 repository = "https://github.com/MeirKriheli/rusmux"
 license = "MIT"
 categories = ["command-line-utilities"]
@@ -19,7 +19,8 @@ directories = "6.0.0"
 glob = "~0.3"
 regex = "1.10.6"
 serde = { version = "1.0", features = ["derive"] }
-serde_yaml = "0.9"
+serde_json = { version = "1.0", features = ["preserve_order"] }
+serde-saphyr = { version = "3.2", default-features = false, features = ["deserialize"] }
 shell-escape = "0.1.5"
 shellexpand = "3.1.0"
 shlex = "2.0"
