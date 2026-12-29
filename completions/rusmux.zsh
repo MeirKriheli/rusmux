@@ -7,7 +7,7 @@ _rusmux() {
     'stop:Stop the project’s session (aliases: kill, s)'
     'debug:Output shell commands for a project'
     'edit:Edit an existing project (alias: e)'
-    'delete:Delete an existing project'
+    'delete:Delete an existing project (alias: rm)'
     'new:Create a new project'
     'list:List all projects in the config directory (alias: ls)'
     'copy:Copy an existing project to a new one and edit it (alias: cp)'
@@ -28,7 +28,7 @@ _rusmux_args() {
   projects=("${(@f)$(rusmux list)}")
 
   case $words[1] in
-    run|start|r|stop|kill|s|debug|edit|e|delete)
+    run|start|r|stop|kill|s|debug|edit|e|delete|rm)
       _arguments '1:project:(${projects})'
       ;;
     new)

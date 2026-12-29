@@ -33,7 +33,7 @@ pub enum Commands {
         project: String,
     },
     /// Delete an existing project
-    #[command(arg_required_else_help = true)]
+    #[command(visible_alias = "rm", arg_required_else_help = true)]
     Delete {
         /// Project name or filesystem path
         project: String,

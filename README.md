@@ -125,6 +125,7 @@ windows:
 
   ```sh
   rusmux delete [project]
+  rusmux rm [project]
   ```
 
 - Create a new project, and open it in an editor (`$EDITOR` should be set)

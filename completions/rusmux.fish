@@ -17,6 +17,7 @@ complete -c rusmux -n __fish_use_subcommand -a debug -d "Output shell commands f
 complete -c rusmux -n __fish_use_subcommand -a edit -d "Edit an existing project"
 complete -c rusmux -n __fish_use_subcommand -a e -d "Alias for edit"
 complete -c rusmux -n __fish_use_subcommand -a delete -d "Delete an existing project"
+complete -c rusmux -n __fish_use_subcommand -a rm -d "Alias for delete"
 complete -c rusmux -n __fish_use_subcommand -a new -d "Create a new project"
 complete -c rusmux -n __fish_use_subcommand -a list -d "List all projects in the config directory"
 complete -c rusmux -n __fish_use_subcommand -a ls -d "Alias for list"
@@ -37,8 +38,8 @@ complete -c rusmux -n "__fish_seen_subcommand_from debug" -r -a "(__rusmux_proje
 # edit/e - requires project argument from rusmux list
 complete -c rusmux -n "__fish_seen_subcommand_from edit e" -r -a "(__rusmux_projects)"
 
-# delete - requires project argument from rusmux list
-complete -c rusmux -n "__fish_seen_subcommand_from delete" -r -a "(__rusmux_projects)"
+# delete/rm - requires project argument from rusmux list
+complete -c rusmux -n "__fish_seen_subcommand_from delete rm" -r -a "(__rusmux_projects)"
 
 # new - requires a new project name (no specific completions), has --blank flag
 complete -c rusmux -n "__fish_seen_subcommand_from new" -r -d "New project name"
