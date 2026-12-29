@@ -19,7 +19,7 @@ pub(crate) enum Commands<'a> {
     /// Start the server and change into the work directory if specified.
     Server {
         project_name: &'a str,
-        project_root: &'a Option<String>,
+        project_root: Option<String>,
     },
     /// Runs the various `on_project_<event>` commands.
     ProjectEvent {
@@ -93,11 +93,14 @@ impl<'a> Commands<'a> {
     fn fmt_server_command(
         f: &mut fmt::Formatter<'_>,
         project_name: &'a str,
-        project_root: &'a Option<String>,
+        project_root: &Option<String>,
     ) -> fmt::Result {
         let shebang = env::var("SHELL").map(|x| format!("#!{x}")).ok();
         let cd_command = match project_root {
-            Some(project_root) => format!("\ncd {project_root}"),
+            Some(project_root) => format!(
+                "\ncd {}",
+                shell_escape::escape(project_root.as_str().into())
+            ),
             None => "".into(),
         };
 
@@ -157,7 +160,7 @@ impl<'a> Commands<'a> {
 
     fn get_cd_root_flag(project_root: &Option<String>) -> String {
         match project_root {
-            Some(dir) => format!(" -c {dir}"),
+            Some(dir) => format!(" -c {}", shell_escape::escape(dir.as_str().into())),
             None => "".into(),
         }
     }
@@ -326,10 +329,10 @@ impl<'a> Commands<'a> {
         }
     }
 
-    fn run_server_command(project_root: &'a Option<String>) -> Result<(), TmuxError> {
+    fn run_server_command(project_root: &Option<String>) -> Result<(), TmuxError> {
         Command::new(TMUX_BIN).arg("start-server").status()?;
         if let Some(root_dir) = project_root {
-            set_current_dir(shellexpand::full(root_dir)?.as_ref())?;
+            set_current_dir(root_dir)?;
         }
         Ok(())
     }
@@ -401,12 +404,10 @@ impl<'a> Commands<'a> {
         window_root: &Option<String>,
     ) -> Result<(), TmuxError> {
         let target_name = format!("{session_name}:{window_index}");
-        let expanded: String;
         let mut args = vec!["new-window", "-k", "-t", &target_name, "-n", window_name];
         if let Some(root_dir) = window_root {
             args.push("-c");
-            expanded = shellexpand::full(root_dir)?.to_string();
-            args.push(&expanded);
+            args.push(root_dir.as_str());
         }
         let res = Command::new(TMUX_BIN).args(args).status()?;
 
@@ -426,11 +427,9 @@ impl<'a> Commands<'a> {
     ) -> Result<(), TmuxError> {
         let target_name = format!("{session_name}:{window_index}");
         let mut args = vec!["splitw", "-t", &target_name];
-        let expanded: String;
         if let Some(root_dir) = window_root {
             args.push("-c");
-            expanded = shellexpand::full(root_dir)?.to_string();
-            args.push(&expanded);
+            args.push(root_dir.as_str());
         }
         let res = Command::new(TMUX_BIN).args(args).status()?;
 

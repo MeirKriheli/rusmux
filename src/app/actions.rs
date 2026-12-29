@@ -43,7 +43,7 @@ pub(crate) fn list_projects() -> Result<(), AppError> {
 pub(crate) fn debug_project(project_name: &str) -> Result<(), AppError> {
     let project = config::get_project_config(project_name)?;
     let tmux = TmuxProject::new(&project)?;
-    println!("{tmux}");
+    println!("{}", tmux.script()?);
     Ok(())
 }
 
