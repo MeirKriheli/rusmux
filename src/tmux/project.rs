@@ -144,7 +144,7 @@ impl<'a> TmuxProject<'a> {
 
         if let Some(project_root) = &self.project.project_root {
             commands.push(Commands::SendKeys {
-                command: format!("cd {}", &project_root),
+                command: format!("cd {project_root}"),
                 session_name: project_name,
                 window_index: self.tmux.base_index,
                 pane_index: None,
